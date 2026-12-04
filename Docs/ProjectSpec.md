@@ -1280,6 +1280,14 @@ Swift packages are defined at a project level, and then linked to individual tar
   - `revision: xxxxxx`
 - [ ] **github** : **String**- this is an optional helper you can use for github repos. Instead of specifying the full url in `url` you can just specify the github org and repo
 - [ ] **traits**: **[String]** - Optional Swift package traits to enable for this package reference. Trait names are written to the Xcode project in the specified order.
+
+### Registry Package
+
+- [ ] **id**: **String** - The package identifier in `scope.package-name` form, as used by SwiftPM registry dependencies.
+- [x] **version**: **String** - A version requirement using `from`/`majorVersion`, `minorVersion`, `exactVersion`/`version`, or `minVersion` and `maxVersion`.
+- [ ] **traits**: **[String]** - Optional Swift package traits to enable for this package reference.
+
+The registry used for a package's scope must be configured separately through SwiftPM's registry configuration. Registry authentication is also managed by SwiftPM.
   
 ### Local Package
 
@@ -1298,6 +1306,9 @@ packages:
   Ink:
     github: JohnSundell/Ink
     from: 0.5.0
+  LinkedList:
+    id: mona.LinkedList
+    from: 1.0.0
   Sentry:
     path: ../..
     traits:

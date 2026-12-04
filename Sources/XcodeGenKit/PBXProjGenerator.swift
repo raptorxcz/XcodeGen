@@ -167,6 +167,11 @@ public class PBXProjGenerator {
                 let packageReference = XCRemoteSwiftPackageReference(repositoryURL: url, versionRequirement: versionRequirement, traits: traits)
                 packageReferences[name] = packageReference
                 addObject(packageReference)
+            case let .registry(identity, versionRequirement, traits):
+                // XcodeProj stores registry package identities in the repositoryURL field.
+                let packageReference = XCRemoteSwiftPackageReference(repositoryURL: identity, versionRequirement: versionRequirement, traits: traits)
+                packageReferences[name] = packageReference
+                addObject(packageReference)
             case let .local(path, group, excludeFromProject, traits):
                 let packageReference = XCLocalSwiftPackageReference(relativePath: path, traits: traits)
                 localPackageReferences[name] = packageReference

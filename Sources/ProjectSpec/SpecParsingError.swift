@@ -5,6 +5,7 @@ public enum SpecParsingError: Error, CustomStringConvertible {
     case unknownTargetPlatform(String)
     case invalidDependency([String: Any])
     case unknownPackageRequirement([String: Any])
+    case invalidRegistryPackageRequirement(String)
     case invalidSourceBuildPhase(String)
     case invalidTargetReference(String)
     case invalidTargetPlatformAsArray
@@ -35,6 +36,8 @@ public enum SpecParsingError: Error, CustomStringConvertible {
             return "Invalid version: \(version)"
         case let .unknownPackageRequirement(package):
             return "Unknown package requirement: \(package)"
+        case let .invalidRegistryPackageRequirement(identity):
+            return "Registry package '\(identity)' must use a version requirement, not a branch or revision"
         case let .unknownBreakpointType(type):
             return "Unknown Breakpoint type: \(type)"
         case let .unknownBreakpointScope(scope):

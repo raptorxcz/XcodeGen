@@ -10,6 +10,7 @@ public enum SwiftPackage: Equatable {
     static let githubPrefix = "https://github.com/"
 
     case remote(url: String, versionRequirement: VersionRequirement, traits: [String]? = nil)
+    case registry(identity: String, versionRequirement: VersionRequirement, traits: [String]? = nil)
     case local(path: String, group: String?, excludeFromProject: Bool, traits: [String]? = nil)
 
     public var isLocal: Bool {
@@ -34,6 +35,16 @@ extension SwiftPackage: JSONObjectConvertible {
             let customLocation: String? = jsonDictionary.json(atKeyPath: "group")
             let excludeFromProject: Bool = jsonDictionary.json(atKeyPath: "excludeFromProject") ?? false
             self = .local(path: path, group: customLocation, excludeFromProject: excludeFromProject, traits: traits)
+        } else if let identity: String = jsonDictionary.json(atKeyPath: "id") {
+            let versionRequirement: VersionRequirement = try VersionRequirement(jsonDictionary: jsonDictionary)
+            if case .branch = versionRequirement {
+                throw SpecParsingError.invalidRegistryPackageRequirement(identity)
+            }
+            if case .revision = versionRequirement {
+                throw SpecParsingError.invalidRegistryPackageRequirement(identity)
+            }
+            try Self.validateVersion(versionRequirement: versionRequirement)
+            self = .registry(identity: identity, versionRequirement: versionRequirement, traits: traits)
         } else {
             let versionRequirement: VersionRequirement = try VersionRequirement(jsonDictionary: jsonDictionary)
             try Self.validateVersion(versionRequirement: versionRequirement)
@@ -82,23 +93,15 @@ extension SwiftPackage: JSONEncodable {
                 dictionary["url"] = url
             }
 
-            switch versionRequirement {
+            Self.encode(versionRequirement: versionRequirement, into: &dictionary)
 
-            case .upToNextMajorVersion(let version):
-                dictionary["majorVersion"] = version
-            case .upToNextMinorVersion(let version):
-                dictionary["minorVersion"] = version
-            case .range(let from, let to):
-                dictionary["minVersion"] = from
-                dictionary["maxVersion"] = to
-            case .exact(let version):
-                dictionary["exactVersion"] = version
-            case .branch(let branch):
-                dictionary["branch"] = branch
-            case .revision(let revision):
-                dictionary["revision"] = revision
+            if let traits {
+                dictionary["traits"] = traits
             }
-
+            return dictionary
+        case .registry(let identity, let versionRequirement, let traits):
+            dictionary["id"] = identity
+            Self.encode(versionRequirement: versionRequirement, into: &dictionary)
             if let traits {
                 dictionary["traits"] = traits
             }
@@ -113,6 +116,24 @@ extension SwiftPackage: JSONEncodable {
         }
 
         return dictionary
+    }
+
+    private static func encode(versionRequirement: VersionRequirement, into dictionary: inout JSONDictionary) {
+        switch versionRequirement {
+        case .upToNextMajorVersion(let version):
+            dictionary["majorVersion"] = version
+        case .upToNextMinorVersion(let version):
+            dictionary["minorVersion"] = version
+        case .range(let from, let to):
+            dictionary["minVersion"] = from
+            dictionary["maxVersion"] = to
+        case .exact(let version):
+            dictionary["exactVersion"] = version
+        case .branch(let branch):
+            dictionary["branch"] = branch
+        case .revision(let revision):
+            dictionary["revision"] = revision
+        }
     }
 }
 
